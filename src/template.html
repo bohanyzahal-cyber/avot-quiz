@@ -212,12 +212,18 @@ var SRC_META={
   "שאלות חזרה":{bg:"var(--warnBg)",fg:"var(--warnTx)",full:"משאלות החזרה שבסוף הסיכום"},
   "קובץ העיקרים":{bg:"var(--accentSoft)",fg:"var(--accent)",full:"מקובץ 13 העיקרים והפיוט «יגדל»"},
   "מפגש זום":{bg:"var(--hardBg)",fg:"var(--hardTx)",full:"מהמפגש בזום (17.11)"},
-  "מוכנות":{bg:"var(--okBg)",fg:"var(--okTx)",full:"מבחן מוכנות"}
+  "מוכנות":{bg:"var(--okBg)",fg:"var(--okTx)",full:"מבחן מוכנות"},
+  "המאמר":{bg:"var(--accentSoft)",fg:"var(--accent)",full:"מהמאמר לבוחן"}
 };
 /* שמות היחידות, לפי אתר הקורס בלמדה */
 var LNAME={1:"מבוא לתורה שבכתב ולתורה שבעל־פה",2:"מבוא למסכת אבות",3:"אנשי כנסת הגדולה",4:"שמעון הצדיק",
            5:"תקופת הזוגות והחשמונאים",6:"יהושע בן פרחיה",7:"שמעון בן שטח",8:"הלל הזקן",
-           9:"מלחמת אחים וחורבן הבית",10:"אחרי החורבן — דור יבנה"};
+           9:"מלחמת אחים וחורבן הבית",10:"אחרי החורבן — דור יבנה",
+           11:"«ארבע מידות באדם», יהודה רובן"};
+/* «יחידה» 11 היא המאמר לבוחן (15.12), לא יחידה בקורס */
+var ART=11;
+function UL(l){return l===ART?"המאמר לבוחן":"יחידה "+l;}
+function nUnits(){return LECT.filter(function(l){return l!==ART;});}
 var app=document.getElementById("app");
 var LECT=[],TOPICS=[],SOURCES=[];
 (function(){var a={},b={},c={};BANK.forEach(function(q){
@@ -262,17 +268,18 @@ function rich(s){return String(s).replace(/⟦([^⟧]*)⟧/g,'<mark class="key">
 (function(){
   var parts=SOURCES.map(function(s){return (SRC_META[s]||{full:s}).full+" ("+countBy("s",s)+")";}).join(" · ");
   document.getElementById("sub").textContent=
-    BANK.length+" שאלות מ־"+LECT.length+" יחידות — "+parts+
+    BANK.length+" שאלות מ־"+nUnits().length+" יחידות ומהמאמר לבוחן — "+parts+
     ". המבחן המסכם: אמריקאי, בלי חומר עזר, 70% מהציון. בוחן בלמדה ב־15.12 (20%, ציון מגן).";
 })();
 
 /* מערבב את סדר התשובות בכל שאלה, כדי שהתשובה הנכונה לא תהיה תמיד באותו מקום.
-   שאלות במבנה המבחן (fx) נשארות בסדר קבוע, כי «תשובות א' וג' נכונות» מפנה לאותיות. */
+   שאלות במבנה המבחן (fx) נשארות בסדר קבוע, כי «תשובות א' וג' נכונות» מפנה לאותיות;
+   וגם שאלות נכון/לא נכון (tf), כמו בבוחן. */
 function prepQ(q){
   var order=q.o.map(function(_,i){return i;});
-  if(!q.fx)shuffle(order);
+  if(!q.fx&&!q.tf)shuffle(order);
   var opts=order.map(function(i){return q.o[i];});
-  return {l:q.l,t:q.t,s:q.s,q:q.q,o:opts,c:order.indexOf(q.c),e:q.e,fx:q.fx};
+  return {l:q.l,t:q.t,s:q.s,q:q.q,o:opts,c:order.indexOf(q.c),e:q.e,fx:q.fx,tf:q.tf};
 }
 function buildQuiz(){
   var arr=filterBank().map(prepQ);
@@ -317,12 +324,14 @@ function setup(){
   c.appendChild(E("div",{"class":"note"},
     "<b>המבחן המסכם, 70%:</b> אמריקאי, <b>בלי חומר עזר</b>, במערכת התומקס, בכיתת מחשבים באוניברסיטה או בבית עם שתי מצלמות. "+
     "במפגש הראשון (17.11) המרצה תיארה אותו כ«מבחן אמריקאי קליל של ידע»: להבין את האמרות, בלי «חשיבה יתרה». שאלות לדוגמה יינתנו במפגש השני, 29.12, בשעה 20:00.<br>"+
-    "<b>הבוחן, 20%, ציון מגן:</b> נכנס לשקלול רק אם הוא משפר את הציון. יום שלישי, 15.12.2026, בשעה 20:00. "+
-    "לפי המרצה הבוחן הוא <b>על מאמר</b> שיישלח כשבועיים מראש, ועל המאמר בלבד: שאלות סגורות, נכון/לא נכון או אמריקאיות. בדקה 55 אמרה שאפשר להכניס לבוחן את המאמר עם הערות, אבל בדקה 50, כשנשאלה אם החומר פתוח במבחן ובבוחן, ענתה «סגור», ולכן כדאי לוודא איתה. "+
-    "מי שלא יכול במועד הזה יכול לפנות אליה ולתאם מועד אחר.<br>"+
+    "<b>הבוחן, 20%, ציון מגן:</b> נכנס לשקלול רק אם הוא משפר את הציון. יום שלישי, 15.12.2026, בשעה 20:00, בלמדה. "+
+    "הוא על המאמר <b>«ארבע מידות באדם»</b> של יהודה רובן (על אבות ה, י): <b>10 שאלות נכון/לא נכון</b>, ניסיון אחד, ו<b>מותר להשתמש במאמר</b> בזמן הבוחן. "+
+    "בהנחיות כתוב שהבוחן מוגבל ל־45 דקות, מ־20:00 עד 20:45 בדיוק, אבל בהגדרות הבוחן כתוב «הגבלת זמן: 38 דקות», ולכן כדאי להיערך ל־38. "+
+    "לתרגול כמו בבוחן: לבחור למטה רק את «המאמר לבוחן», <b>סימולציית מבחן</b>, 10 שאלות ו־38 דקות. "+
+    "מי שלא יכול במועד הזה יכול לפנות למרצה ולתאם מועד אחר.<br>"+
     "<b>השתתפות, 10%:</b> פתק או הודעה בפורום בכל יחידה, ונספרת כל יחידה: עשר יחידות הן עשר נקודות. אפשר להשתתף עד מועד א' של המבחן, ואין חובה להגיב לפתקים של אחרים.<br>"+
     "<b>חומר החובה:</b> בכל יחידה המצגת והסיכום («קריאה חובה»). חומרי ההעשרה אינם חומר חובה. "+
-    "בקורס 10 יחידות (המרצה צמצמה מ־12, ולכן בסילבוס עדיין 12). באתר יש עכשיו יחידות "+LECT[0]+"–"+LECT[LECT.length-1]+"; יחידות נוספות ייכנסו כשייפתחו באתר הקורס.<br>"+
+    "בקורס 10 יחידות (המרצה צמצמה מ־12, ולכן בסילבוס עדיין 12). באתר יש עכשיו יחידות "+nUnits()[0]+"–"+nUnits()[nUnits().length-1]+"; יחידות נוספות ייכנסו כשייפתחו באתר הקורס.<br>"+
     "<b>איך לתרגל:</b> ב<b>מצב תרגול</b> מקבלים משוב והסבר אחרי כל שאלה, ובסוף הסבב אפשר לתרגל רק את השגויות. "+
     "ב<b>סימולציית מבחן</b> עונים על הכול ורק בסוף מקבלים ציון וסקירה של כל שגיאה. בשני המצבים עוברים בחופשיות בין השאלות.<br>"+
     "<b>המקורות:</b> כל שאלה נשענת על הסיכום או על המצגת של היחידה, וההסבר מפנה לחלק בסיכום או למספר השקף. "+
@@ -347,7 +356,7 @@ function setup(){
   /* lectures */
   var allL=sel.lects.length===LECT.length;
   c.appendChild(chipRow("יחידה:",
-    LECT.map(function(l){return {v:l,label:"יחידה "+l+" · "+(LNAME[l]||""),n:countBy("l",l)};}),
+    LECT.map(function(l){return {v:l,label:UL(l)+" · "+(LNAME[l]||""),n:countBy("l",l)};}),
     function(v){return sel.lects.indexOf(v)>=0;},
     function(v){var i=sel.lects.indexOf(v);if(i>=0)sel.lects.splice(i,1);else sel.lects.push(v);setup();},
     function(){sel.lects=allL?[]:LECT.slice();setup();},allL));
@@ -393,12 +402,13 @@ function setup(){
     var bal=E("button",{"class":"chip"+(sel.balanced?" active":"")},"פריסה שווה בין היחידות");
     bal.onclick=function(){sel.balanced=!sel.balanced;setup();};
     row4.appendChild(bal);
-    [[20,"20 שאלות"],[40,"40 שאלות"],[0,"הכל"]].forEach(function(n){
+    /* 10 שאלות ו־38 דקות: כמו הבוחן על המאמר (15.12) */
+    [[10,"10 שאלות"],[20,"20 שאלות"],[40,"40 שאלות"],[0,"הכל"]].forEach(function(n){
       var b=E("button",{"class":"chip"+(sel.count===n[0]?" active":"")},n[1]);
       b.onclick=function(){sel.count=n[0];setup();};
       row4.appendChild(b);
     });
-    [[0,"בלי שעון"],[30,"30 דקות"],[60,"60 דקות"],[90,"90 דקות"]].forEach(function(m){
+    [[0,"בלי שעון"],[38,"38 דקות, כמו בבוחן"],[30,"30 דקות"],[60,"60 דקות"],[90,"90 דקות"]].forEach(function(m){
       var b=E("button",{"class":"chip"+(sel.minutes===m[0]?" active":"")},m[1]);
       b.onclick=function(){sel.minutes=m[0];setup();};
       row4.appendChild(b);
@@ -542,7 +552,7 @@ function printSheet(mode,list,kind,name){
       arr.length+" שאלות · "+sub+"</div></div>";
   if(mode==="end") h+='<div class="pcols">';
   arr.forEach(function(q,i){
-    h+='<div class="pq">'+(mock?'':'<div class="pt">יחידה '+q.l+' · '+esc(q.t)+'</div>')+
+    h+='<div class="pq">'+(mock?'':'<div class="pt">'+UL(q.l)+' · '+esc(q.t)+'</div>')+
        '<div><span class="pn">'+(i+1)+'.</span> '+esc(q.q)+'</div>';
     q.o.forEach(function(o,k){ h+='<div class="po">'+LET[k]+". "+esc(o)+"</div>"; });
     if(mode==="in")
@@ -554,7 +564,7 @@ function printSheet(mode,list,kind,name){
     h+='</div><div class="pkey"><h3>מפתח תשובות והסברים</h3>';
     if(mock)h+='<div class="pk pkall">'+arr.map(function(q,i){return (i+1)+". "+LET[q.c];}).join(" · ")+"</div>";
     arr.forEach(function(q,i){
-      h+='<div class="pk"><b>'+(i+1)+". "+LET[q.c]+"</b> · "+(mock?"יחידה "+q.l+" · "+esc(q.t)+" · ":"")+esc(q.o[q.c])+
+      h+='<div class="pk"><b>'+(i+1)+". "+LET[q.c]+"</b> · "+(mock?UL(q.l)+" · "+esc(q.t)+" · ":"")+esc(q.o[q.c])+
          '<div class="pe">'+expl(q)+"</div></div>";
     });
     h+="</div>";
@@ -571,7 +581,7 @@ function bar(frac){
 }
 function metaRow(q){
   var r=E("div",{"class":"qmeta"});
-  r.innerHTML='<span class="pill">יחידה '+q.l+' · '+(LNAME[q.l]||"")+'</span><span class="pill">'+q.t+'</span>'+
+  r.innerHTML='<span class="pill">'+UL(q.l)+' · '+(LNAME[q.l]||"")+'</span><span class="pill">'+q.t+'</span>'+
     '<span class="pill" style="background:'+srcBg(q.s)+';color:'+srcFg(q.s)+'">'+((SRC_META[q.s]||{}).full||q.s)+'</span>';
   return r;
 }
@@ -837,7 +847,7 @@ function results(sc,total,wr,onAgain,onRetryWrong,detail,auto){
       var given = x.given==null?"<i>לא נענתה</i>":LET[x.given]+". "+x.q.o[x.given];
       /* במבחן המדמה: כל המשפטים של השאלה, כדי לבדוק כל משפט מול ההסבר */
       var opts = full?'<div style="margin:4px 0 2px">'+x.q.o.map(function(o,i){return LET[i]+". "+o;}).join("<br>")+'</div>':"";
-      r.innerHTML='<div style="font-size:11.5px;color:var(--muted)">'+(full?"שאלה "+(k+1)+" · ":"")+'יחידה '+x.q.l+' · '+x.q.t+'</div>'+
+      r.innerHTML='<div style="font-size:11.5px;color:var(--muted)">'+(full?"שאלה "+(k+1)+" · ":"")+UL(x.q.l)+' · '+x.q.t+'</div>'+
         '<div class="rq">'+x.q.q+'</div>'+opts+
         (x.ok?'<div class="rc">✓ נכון: '+given+'</div>':
           '<div class="ra">התשובה שלך: '+given+'</div>'+
@@ -850,7 +860,7 @@ function results(sc,total,wr,onAgain,onRetryWrong,detail,auto){
     var d2=E("div",{"class":"card"});
     d2.appendChild(E("div",{"class":"ptitle"},"נושאים לחזרה"));
     var byTopic={},order=[];
-    wr.forEach(function(q){var k="יחידה "+q.l+" · "+q.t;if(!byTopic[k]){byTopic[k]=0;order.push(k);}byTopic[k]++;});
+    wr.forEach(function(q){var k=UL(q.l)+" · "+q.t;if(!byTopic[k]){byTopic[k]=0;order.push(k);}byTopic[k]++;});
     var ul=E("div",{"class":"toolbar"});
     order.forEach(function(t){
       ul.appendChild(E("span",{"class":"pill"},t+" — "+byTopic[t]+(byTopic[t]===1?" שגיאה":" שגיאות")));
@@ -874,7 +884,7 @@ function breakdown(all,wrongQs){
     var n=by[l],ok=n-(bad[l]||0),f=ok/n;
     if(f<0.75)weak.push({l:l,f:f});
     var row=E("div",{"class":"brk"+(f<0.5?" low":f<1?" mid":"")});
-    row.innerHTML='<span class="bl">יחידה '+l+' · '+(LNAME[l]||"")+'</span>'+
+    row.innerHTML='<span class="bl">'+UL(l)+' · '+(LNAME[l]||"")+'</span>'+
       '<span class="bb"><i style="width:'+Math.round(f*100)+'%"></i></span><span class="bv">'+ok+'/'+n+'</span>';
     d.appendChild(row);
   });
@@ -882,7 +892,7 @@ function breakdown(all,wrongQs){
     weak.sort(function(a,b){return a.f-b.f||a.l-b.l;});
     var ls=weak.map(function(w){return w.l;});
     d.appendChild(E("div",{"class":"scopehint",style:"margin:12px 0 10px"},
-      "כדאי לחזור קודם על: "+ls.map(function(l){return "יחידה "+l+" ("+(LNAME[l]||"")+")";}).join(", ")+"."));
+      "כדאי לחזור קודם על: "+ls.map(function(l){return UL(l)+" ("+(LNAME[l]||"")+")";}).join(", ")+"."));
     var go=E("button",{"class":"btn"},"תרגול היחידות האלה");
     go.onclick=function(){sel.lects=ls.slice();sel.topics=TOPICS.slice();sel.src="all";sel.mode="practice";ctx="";setup();};
     d.appendChild(go);

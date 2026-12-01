@@ -64,7 +64,7 @@ html = html.replace("<!--AIDS-->", aids_for(TARGETS[0][1]))
 print("גודל: %.0f KB" % (len(html) / 1024))
 
 # ---------- סטטיסטיקה ----------
-objs = re.findall(r'\{l:(\d+),t:"(.*?)",s:"(.*?)",q:', full_bank)
+objs = re.findall(r'\{l:(\d+),t:"(.*?)",s:"(.*?)",(?:tf:1,)?q:', full_bank)
 objs = [(int(l), t.replace('\\"', '"'), s.replace('\\"', '"')) for l, t, s in objs]
 print("\nשאלות:", len(objs))
 
@@ -93,6 +93,7 @@ for label, js, ml in (("מבחן מדמה", mock, mock_l), ("מבחן מדמה �
             label, len(ml), " ".join("%s %d" % ("אבגדה"[i], mc.count(str(i))) for i in range(5))))
 cs5 = re.findall(r',c:(\d),e:".*",fx:1\},\s*$', exam5, re.M)
 n5 = len(cs5)
+ntf = len(re.findall(r'\btf:1\b', bank))
 if n5:
     print("במבנה המבחן (חמש תשובות, סדר קבוע): %d שאלות · מפתח: %s" % (
         n5, " ".join("%s %d" % ("אבגדה"[i], cs5.count(str(i))) for i in range(5))))
@@ -117,7 +118,8 @@ def update_readme():
         return
     LNAME = {1:"מבוא לתורה שבכתב ולתורה שבעל־פה",2:"מבוא למסכת אבות",3:"אנשי כנסת הגדולה",4:"שמעון הצדיק",
              5:"תקופת הזוגות והחשמונאים",6:"יהושע בן פרחיה",7:"שמעון בן שטח",8:"הלל הזקן",
-             9:"מלחמת אחים וחורבן הבית",10:"אחרי החורבן — דור יבנה"}
+             9:"מלחמת אחים וחורבן הבית",10:"אחרי החורבן — דור יבנה",
+             11:"המאמר לבוחן: «ארבע מידות באדם», יהודה רובן"}
     lines = ["| יחידה | נושא | שאלות |", "|---|---|---|"]
     for k in sorted(lects):
         lines.append("| %d | %s | %d |" % (k, LNAME.get(k, ""), lects[k]))
@@ -133,12 +135,13 @@ def update_readme():
     top_line = " · ".join("%s (%d)" % (k, v) for k, v in topics.items())
     block = (
         "<!-- STATS:START — נוצר אוטומטית על ידי src/build.py, אין לערוך ידנית -->\n"
-        "**%d שאלות** רב-ברירתיות (אמריקאיות): %d עם ארבע תשובות%s.\n\n"
+        "**%d שאלות**: %d רב-ברירתיות (אמריקאיות) עם ארבע תשובות%s.\n\n"
         "%s\n\n"
         "**לפי מקור:** %s\n\n"
         "**נושאים:** %s\n"
-        % (len(objs), len(objs) - n5,
-           (", ו-%d במבנה המבחן של המרצה: חמש תשובות בסדר קבוע, כולל תשובות משולבות" % n5) if n5 else "",
+        % (len(objs), len(objs) - n5 - ntf,
+           ((", ו-%d במבנה המבחן של המרצה: חמש תשובות בסדר קבוע, כולל תשובות משולבות" % n5) if n5 else "") +
+           ((", ו-%d נכון/לא נכון על המאמר לבוחן, כמו בבוחן עצמו" % ntf) if ntf else ""),
            "\n".join(lines), src_line, top_line)
     )
     open(path, "w", encoding="utf-8").write(txt[:i] + block + txt[j:])
@@ -158,11 +161,12 @@ BANK.forEach((q,i)=>{
   const at=`#${i} ${(q.q||'').slice(0,40)}`;
   if(typeof q.l!=='number'||q.l<1||q.l>13)  err.push(at+' — מספר שיעור חסר/שגוי');
   if(!q.t||!q.s||!q.q||!q.e)             err.push(at+' — שדה חסר');
-  const N=q.fx?5:4;   /* fx = שאלה במבנה המבחן של המרצה: חמש תשובות בסדר קבוע */
+  const N=q.tf?2:(q.fx?5:4);   /* fx = שאלה במבנה המבחן של המרצה: חמש תשובות בסדר קבוע; tf = נכון/לא נכון */
   if(!Array.isArray(q.o)||q.o.length!==N) err.push(at+' — אין בדיוק '+N+' אפשרויות');
   else if(new Set(q.o).size!==N)          err.push(at+' — אפשרות כפולה');
   if(typeof q.c!=='number'||q.c<0||q.c>=N) err.push(at+' — c מחוץ לתחום');
   if(!q.fx&&(q.o||[]).some(o=>POS.test(o))) err.push(at+' — מסיח תלוי-מיקום');
+  if(q.tf&&JSON.stringify(q.o)!=='["נכון","לא נכון"]') err.push(at+' — בשאלת נכון/לא נכון האפשרויות הן «נכון», «לא נכון», בסדר הזה');
   if(q.fx&&!/ נכונות$|אינה נכונה$/.test((q.o||[])[4]||'')) err.push(at+' — במבנה המבחן התשובה האחרונה משולבת או «אף אחת»');
   (q.o||[]).forEach((o)=>{
     const w=String(o).split(/\s+/);
@@ -186,7 +190,7 @@ const toks=s=>{const o=new Set();String(s).split(/[^\wא-ת]+/).forEach(w=>{
   if(w.length>=4 && !STOP.has(w)) o.add(stem(w));});return o;};
 const key=[];
 BANK.forEach((q,i)=>{
-  if(!q.e||!Array.isArray(q.o)||q.fx) return;   /* בשאלות fx ההסבר עובר על כל המשפטים */
+  if(!q.e||!Array.isArray(q.o)||q.fx||q.tf) return;   /* בשאלות fx ההסבר עובר על כל המשפטים; ב-tf אין מסיחים */
   const E=toks(q.e);
   const sc=q.o.map(o=>{const O=toks(o);let n=0;O.forEach(x=>{if(E.has(x))n++;});
                        return O.size? n/Math.sqrt(O.size):0;});
@@ -299,6 +303,7 @@ for label, extra_js, get, ref_js in (("מבחן מוכנות מול הבנק", r
 CHECK = r"""
 const fs=require('fs');
 eval(fs.readFileSync(process.argv[2],'utf8'));
+BANK=BANK.filter(q=>!q.tf);   /* בנכון/לא נכון אין מה לבדוק באורך התשובות */
 const n=BANK.length, rank=[0,0,0,0];
 let long=0, short=0, outlierHit=0;
 const outliers=[];
