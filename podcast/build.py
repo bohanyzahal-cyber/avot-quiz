@@ -52,6 +52,7 @@ ALBUM = COURSE + " — פודקאסט תרגול"
 GAP = 0.45                      # הפסקה בין דוברים
 PARA_GAP = 0.9                  # הפסקה בין פסקאות
 CONCURRENCY = 6                 # בקשות סינתזה במקביל
+TRIES = 14                      # ב-29.12.2026 השירות החזיר לסירוגין תשובות ריקות (NoAudioReceived)
 
 # ── Azure Speech: הדרך הרשמית לאותם קולות ───────────────────────────────
 # edge-tts נשען על שירות ההקראה של דפדפן Edge, ומיקרוסופט מסרבת לו לפעמים (403;
@@ -96,8 +97,10 @@ PLANNED = [
     ("08", "יהושע בן פרחיה — הווי דן את כל האדם לכף זכות"),
     ("09", "שמעון בן שטח — הווי מרבה לחקור את העדים"),
     ("10", "הלל הזקן — אין זקן אלא מי שקנה לו חכמה"),
+    ("11", "מלחמת אחים וחורבן הבית — לא מצאתי לגוף טוב אלא שתיקה"),
+    ("12", "דור יבנה ותנורו של עכנאי — לא בשמים היא"),
     # פרק החזרה תמיד אחרון: כשנוסף פרק ליחידה חדשה, הוא זז לסוף ומורחב ליחידה החדשה
-    ("11", "חזרה על יחידות אחת עד שמונה"),
+    ("13", "חזרה על כל עשר היחידות"),
 ]
 
 # ffmpeg מקודד הכל מחדש לפרמטר אחיד, כך שגם קטעי השקט מתחברים חלק
@@ -148,15 +151,15 @@ def cache_path(kind, key):
 
 async def synth_one(voice, text, dest, sem):
     async with sem:
-        for attempt in range(4):
+        for attempt in range(TRIES):
             try:
                 comm = edge_tts.Communicate(text, voice, rate=RATE)
                 await comm.save(dest + ".part")
                 break
             except Exception as e:               # השירות מגביל קצב מדי פעם
-                if attempt == 3:
+                if attempt == TRIES - 1:
                     raise RuntimeError(f"סינתזה נכשלה: {text[:60]}") from e
-                await asyncio.sleep(1.5 * (attempt + 1))
+                await asyncio.sleep(min(1.5 * (attempt + 1), 6))
     os.replace(dest + ".part", dest)
 
 
