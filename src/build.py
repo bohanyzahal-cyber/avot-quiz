@@ -98,6 +98,15 @@ if n5:
     print("במבנה המבחן (חמש תשובות, סדר קבוע): %d שאלות · מפתח: %s" % (
         n5, " ".join("%s %d" % ("אבגדה"[i], cs5.count(str(i))) for i in range(5))))
 
+# נושאי החידון של המרצה (מפגש הסיכום, 29.12): לכל אחד מ-50 הנושאים שאלה אחת בדיוק, 5 מכל יחידה
+hs = [(int(h), int(l)) for l, h in re.findall(r'(?m)^\{l:(\d+),t:.*,h:(\d+)\},\s*$', bank)]
+if hs:
+    miss = sorted(set(range(1, 51)) - {h for h, _ in hs})
+    dup = sorted({h for h, _ in hs if [x for x, _ in hs].count(h) > 1})
+    off = [(h, l) for h, l in hs if l != (h - 1) // 5 + 1]
+    print("נושאי החידון: %d מתוך 50%s" % (len(hs), "" if not (miss or dup or off)
+          else "  !! חסרים %s · כפולים %s · ביחידה הלא נכונה %s" % (miss, dup, off)))
+
 cs = re.findall(r',c:(\d),e:"', bank)
 dist = {}
 for c in cs:

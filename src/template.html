@@ -211,7 +211,8 @@ var SRC_META={
   "מצגת":{bg:"var(--clsBg)",fg:"var(--clsTx)",full:"מהמצגת"},
   "שאלות חזרה":{bg:"var(--warnBg)",fg:"var(--warnTx)",full:"משאלות החזרה שבסוף הסיכום"},
   "קובץ העיקרים":{bg:"var(--accentSoft)",fg:"var(--accent)",full:"מקובץ 13 העיקרים והפיוט «יגדל»"},
-  "מפגש זום":{bg:"var(--hardBg)",fg:"var(--hardTx)",full:"מהמפגש בזום (17.11)"},
+  "מפגש זום":{bg:"var(--hardBg)",fg:"var(--hardTx)",full:"מהמפגש הראשון בזום (17.11)"},
+  "מפגש הסיכום":{bg:"var(--hardBg)",fg:"var(--hardTx)",full:"ממפגש הסיכום בזום (29.12)"},
   "מוכנות":{bg:"var(--okBg)",fg:"var(--okTx)",full:"מבחן מוכנות"},
   "המאמר":{bg:"var(--accentSoft)",fg:"var(--accent)",full:"מהמאמר לבוחן"}
 };
@@ -255,7 +256,9 @@ function E(tag,attr,html){var e=document.createElement(tag);if(attr)for(var k in
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
 /* sel.src: "all", שם של מקור, או "fx" = כל השאלות במבנה המבחן (חמש תשובות), של המרצה ושנכתבו במבנה שלה */
 var FXN=BANK.filter(function(q){return q.fx;}).length;
-function srcOK(q){return sel.src==="all"||(sel.src==="fx"?!!q.fx:q.s===sel.src);}
+/* h = מספר הנושא בחידון שהמרצה הציגה במפגש הסיכום (29.12). "hd" בוחר את 50 השאלות האלה */
+var HDQ=BANK.filter(function(q){return q.h;}).length;
+function srcOK(q){return sel.src==="all"||(sel.src==="fx"?!!q.fx:sel.src==="hd"?!!q.h:q.s===sel.src);}
 function filterBank(){return BANK.filter(function(x){return sel.lects.indexOf(x.l)>=0 && sel.topics.indexOf(x.t)>=0 && srcOK(x);});}
 function countBy(key,val){return BANK.filter(function(b){return b[key]===val;}).length;}
 function fmt(s){var m=Math.floor(s/60),x=s%60;return m+":"+(x<10?"0":"")+x;}
@@ -269,7 +272,7 @@ function rich(s){return String(s).replace(/⟦([^⟧]*)⟧/g,'<mark class="key">
   var parts=SOURCES.map(function(s){return (SRC_META[s]||{full:s}).full+" ("+countBy("s",s)+")";}).join(" · ");
   document.getElementById("sub").textContent=
     BANK.length+" שאלות מ־"+nUnits().length+" יחידות ומהמאמר לבוחן — "+parts+
-    ". המבחן המסכם: אמריקאי, בלי חומר עזר, 70% מהציון. הבוחן בלמדה על המאמר (20%, ציון מגן) כבר נערך, ב־15.12 וב־22.12.";
+    ". המבחן המסכם: 28.1.2027 (מועד ב': 18.3.2027), 30 שאלות אמריקאיות, שעתיים, בלי חומר עזר, 70% מהציון.";
 })();
 
 /* מערבב את סדר התשובות בכל שאלה, כדי שהתשובה הנכונה לא תהיה תמיד באותו מקום.
@@ -279,7 +282,7 @@ function prepQ(q){
   var order=q.o.map(function(_,i){return i;});
   if(!q.fx&&!q.tf)shuffle(order);
   var opts=order.map(function(i){return q.o[i];});
-  return {l:q.l,t:q.t,s:q.s,q:q.q,o:opts,c:order.indexOf(q.c),e:q.e,fx:q.fx,tf:q.tf};
+  return {l:q.l,t:q.t,s:q.s,q:q.q,o:opts,c:order.indexOf(q.c),e:q.e,fx:q.fx,tf:q.tf,h:q.h};
 }
 function buildQuiz(){
   var arr=filterBank().map(prepQ);
@@ -322,8 +325,10 @@ function setup(){
   var c=E("div",{"class":"card"});
 
   c.appendChild(E("div",{"class":"note"},
-    "<b>המבחן המסכם, 70%:</b> אמריקאי, <b>בלי חומר עזר</b>, במערכת התומקס, בכיתת מחשבים באוניברסיטה או בבית עם שתי מצלמות. "+
-    "במפגש הראשון (17.11) המרצה תיארה אותו כ«מבחן אמריקאי קליל של ידע»: להבין את האמרות, בלי «חשיבה יתרה». המרצה אמרה שתיתן שאלות לדוגמה במפגש השני, 29.12, בשעה 20:00.<br>"+
+    "<b>המבחן המסכם, 70%:</b> מועד א' ביום חמישי, <b>28.1.2027</b>, ומועד ב' ביום חמישי, <b>18.3.2027</b>. 30 שאלות אמריקאיות, ארבע תשובות ורק אחת נכונה, <b>שעתיים, בלי חומר עזר</b>, "+
+    "במערכת התומקס, בכיתת מחשבים באוניברסיטה או בבית עם שתי מצלמות. נבחנים על כל 10 היחידות: הסיכומים, המצגות והאמרות.<br>"+
+    "<b>מה המרצה אמרה במפגש הסיכום (29.12):</b> השאלות יהיו בסגנון החידון שבמצגת המפגש: מושגים, אמרות, מי אמר ובאיזו תקופה, ולמה. ייתכן שחלק משאלות החידון ייכנסו למבחן, בשינויים קלים. "+
+    "כדאי ללמוד את המצגת והסיכום של כל יחידה במקביל, ולשים לב לשאלות על מה ש«לא» נכון. החידון המקורי, 50 שאלות עם תשובות, נמצא במצגת «מפגש שני» באתר הקורס.<br>"+
     "<b>הבוחן, 20%, ציון מגן:</b> שני המועדים שלו, 15.12 ו־22.12.2026, <b>כבר עברו</b>. הוא נכנס לשקלול רק אם הוא משפר את הציון. "+
     "הבוחן היה על המאמר <b>«ארבע מידות באדם»</b> של יהודה רובן (על אבות ה, י), והשאלות על המאמר נשארו כאן לחזרה.<br>"+
     "<b>השתתפות, 10%:</b> פתק או הודעה בפורום בכל יחידה, ונספרת כל יחידה: עשר יחידות הן עשר נקודות. אפשר להשתתף עד מועד א' של המבחן, ואין חובה להגיב לפתקים של אחרים.<br>"+
@@ -334,7 +339,8 @@ function setup(){
     "<b>המקורות:</b> כל שאלה נשענת על הסיכום או על המצגת של היחידה, וההסבר מפנה לחלק בסיכום או למספר השקף. "+
     "ביחידה 1 יש גם שאלות «מקובץ 13 העיקרים», הקובץ על העיקרים והפיוט «יגדל» שבאתר הקורס; הוא לא מסומן שם כקריאת חובה. "+
     "שאלות «משאלות החזרה» בנויות משאלות החזרה שהמרצה כתבה בסוף כל סיכום. "+
-    "שאלות «מהמפגש בזום» בנויות ממה שהמרצה הסבירה במפגש הראשון (17.11), וההסבר מפנה לדקה בהקלטה או לשקף במצגת המפגש."+
+    "שאלות מהמפגשים בזום (17.11 ו־29.12) בנויות ממה שהמרצה הסבירה בהם, וההסבר מפנה לדקה בהקלטה או לשקף במצגת המפגש. "+
+    "התווית «מנושאי החידון» מסמנת שאלה על נושא שהופיע בחידון של המרצה; הניסוח כאן שלנו, לא העתק של החידון."+
     (READY_Q.length?"<br><b>מבחן מוכנות:</b> בתחתית העמוד. "+READY_Q.length+" שאלות שלא מופיעות בתרגול, כדי לבדוק שליטה בחומר ולא זיכרון של שאלות.":"")));
 
   /* mode */
@@ -374,6 +380,7 @@ function setup(){
     [["all","הכל",BANK.length]]
     .concat(SOURCES.filter(function(s){return s!=="מבנה";}).map(function(s){return [s,(SRC_META[s]||{full:s}).full,countBy("s",s)];}))
     .concat(FXN?[["fx","במבנה המבחן — חמש תשובות",FXN]]:[])
+    .concat(HDQ?[["hd","⭐ נושאי החידון של המרצה",HDQ]]:[])
     .forEach(function(o){
       var b=E("button",{"class":"chip"+(sel.src===o[0]?" active":"")},o[1]+" <small>"+o[2]+"</small>");
       b.onclick=function(){sel.src=o[0];setup();};
@@ -400,12 +407,12 @@ function setup(){
     bal.onclick=function(){sel.balanced=!sel.balanced;setup();};
     row4.appendChild(bal);
     /* 10 שאלות ו־38 דקות: כמו הבוחן על המאמר (15.12) */
-    [[10,"10 שאלות"],[20,"20 שאלות"],[40,"40 שאלות"],[0,"הכל"]].forEach(function(n){
+    [[10,"10 שאלות"],[20,"20 שאלות"],[30,"30 שאלות, כמו במבחן"],[40,"40 שאלות"],[0,"הכל"]].forEach(function(n){
       var b=E("button",{"class":"chip"+(sel.count===n[0]?" active":"")},n[1]);
       b.onclick=function(){sel.count=n[0];setup();};
       row4.appendChild(b);
     });
-    [[0,"בלי שעון"],[38,"38 דקות, כמו בבוחן"],[30,"30 דקות"],[60,"60 דקות"],[90,"90 דקות"]].forEach(function(m){
+    [[0,"בלי שעון"],[38,"38 דקות, כמו בבוחן"],[30,"30 דקות"],[60,"60 דקות"],[90,"90 דקות"],[120,"שעתיים, כמו במבחן"]].forEach(function(m){
       var b=E("button",{"class":"chip"+(sel.minutes===m[0]?" active":"")},m[1]);
       b.onclick=function(){sel.minutes=m[0];setup();};
       row4.appendChild(b);
@@ -442,6 +449,7 @@ function setup(){
     "«התשובות בסוף» מתאים לתרגול בלי מסך: עונים על הדף, ובודקים מול מפתח התשובות וההסברים שבעמודים האחרונים. "+
     "בחלון ההדפסה אפשר גם לשמור כ־PDF."));
 
+  app.appendChild(finalCard());
   app.appendChild(c);
   MOCKS.forEach(function(f){app.appendChild(mockCard(f));});
   if(READY_Q.length)app.appendChild(readyCard());
@@ -490,6 +498,54 @@ function mockStart(f){
   elapsed=0;timeLeft=MOCK_MIN*60;
   startTimer();
   eRender();
+}
+
+/* ---------- סימולציה של המבחן המסכם, ונושאי החידון ---------- */
+/* המתכונת שהמרצה הציגה במפגש הסיכום: 30 שאלות, 4 תשובות, שעתיים, כל 10 היחידות (המאמר לבוחן אינו חומר למבחן).
+   3 שאלות מכל יחידה, ואחת מהן לפחות מנושאי החידון. כל ניסיון מגריל שאלות אחרות. */
+var FKEY="avq_final",FINAL_MIN=120;
+function finalLast(){try{return JSON.parse(localStorage.getItem(FKEY)||"null");}catch(e){return null;}}
+function finalSave(sc,total){
+  try{localStorage.setItem(FKEY,JSON.stringify({sc:sc,total:total,sec:elapsed,d:new Date().toLocaleDateString("he-IL")}));}catch(e){}
+}
+function finalPick(){
+  var out=[];
+  nUnits().forEach(function(l){
+    var pool=shuffle(BANK.filter(function(q){return q.l===l&&!q.tf&&!q.fx;}));
+    var h=pool.filter(function(q){return q.h;}).slice(0,1);
+    out=out.concat(h,pool.filter(function(q){return h.indexOf(q)<0;}).slice(0,3-h.length));
+  });
+  return shuffle(out);
+}
+function finalStart(){
+  ctx="final";
+  quiz=finalPick().map(prepQ);
+  idx=0;ansMap=new Array(quiz.length);
+  elapsed=0;timeLeft=FINAL_MIN*60;
+  startTimer();
+  eRender();
+}
+function hdStart(){
+  ctx="";pAgain=hdStart;
+  quiz=shuffle(BANK.filter(function(q){return q.h;}).map(prepQ));
+  pBegin();
+}
+function finalCard(){
+  var fc=E("div",{"class":"card"});
+  fc.appendChild(E("div",{"class":"ctitle"},"🎓 לקראת המבחן, 28.1.2027"));
+  fc.appendChild(E("div",{"class":"scopehint",style:"margin:0 0 12px"},
+    "<b>סימולציה:</b> 30 שאלות בשעתיים, כמו במבחן: שלוש מכל יחידה, בלי משוב עד ההגשה ובלי תוויות. בכל פעם מוגרלות שאלות אחרות.<br>"+
+    "<b>נושאי החידון:</b> "+HDQ+" שאלות, אחת על כל נושא בחידון שהמרצה הציגה במפגש הסיכום, עם הסבר אחרי כל תשובה."));
+  var last=finalLast();
+  if(last&&last.total)fc.appendChild(E("div",{"class":"stats"},"<span>סימולציה קודמת: <b>"+
+    Math.round(last.sc/last.total*100)+"</b> ("+last.sc+" מתוך "+last.total+") · "+last.d+
+    (last.sec?" · "+minsTxt(last.sec):"")+"</span>"));
+  var nav=E("div",{"class":"nav"});
+  var a=E("button",{"class":"btn btn-pri"},"סימולציית המבחן");a.onclick=finalStart;
+  var b=E("button",{"class":"btn"},"תרגול נושאי החידון");b.onclick=hdStart;
+  nav.appendChild(a);nav.appendChild(b);
+  fc.appendChild(nav);
+  return fc;
 }
 
 /* ---------- מבחן מוכנות ---------- */
@@ -579,7 +635,7 @@ function bar(frac){
 function metaRow(q){
   var r=E("div",{"class":"qmeta"});
   r.innerHTML='<span class="pill">'+UL(q.l)+' · '+(LNAME[q.l]||"")+'</span><span class="pill">'+q.t+'</span>'+
-    '<span class="pill" style="background:'+srcBg(q.s)+';color:'+srcFg(q.s)+'">'+((SRC_META[q.s]||{}).full||q.s)+'</span>';
+    '<span class="pill" style="background:'+srcBg(q.s)+';color:'+srcFg(q.s)+'">'+((SRC_META[q.s]||{}).full||q.s)+'</span>'+(q.h?'<span class="pill">⭐ מנושאי החידון</span>':"");
   return r;
 }
 function topBar(extraHtml){
@@ -616,8 +672,9 @@ function balancedPick(arr,n){
 /* ---------- practice mode ---------- */
 /* אפשר לשוטט בין השאלות: הקודמת, הבאה ומפת שאלות. תשובה שנבחרה נשמרת, וכשחוזרים לשאלה
    רואים שוב את הסימון ואת ההסבר. */
+var pAgain=null;        /* מה מתחיל «סבב חדש»: התרגול שנבחר בהגדרות, או נושאי החידון */
 function practiceStart(){
-  ctx="";
+  ctx="";pAgain=practiceStart;
   quiz=buildQuiz();
   if(sel.pcount&&quiz.length>sel.pcount)
     quiz=shuffle(balancedPick(quiz,sel.pcount));
@@ -694,7 +751,7 @@ function pRender(keepScroll){
 }
 function pResults(){
   var T=pTally();
-  results(T.ok,quiz.length,T.bad,practiceStart,function(){
+  results(T.ok,quiz.length,T.bad,pAgain||practiceStart,function(){
     quiz=T.bad.slice();if(sel.shuffle)shuffle(quiz);
     pBegin();
   },null);
@@ -738,6 +795,7 @@ function eRender(){
   app.innerHTML="";
   var c=E("div",{"class":"card"});
   c.appendChild(topBar(ctx==="ready"?'מבחן מוכנות · זמן: <span class="clock" id="clock">'+fmt(elapsed)+'</span>':
+    ctx==="final"?'סימולציית המבחן · זמן שנותר: <span class="clock" id="clock">'+fmt(timeLeft)+'</span>':
     ctx==="mock"?mockForm.name+' · זמן שנותר: <span class="clock" id="clock">'+fmt(timeLeft)+'</span>':
     sel.minutes?'זמן שנותר: <span class="clock" id="clock">'+fmt(timeLeft)+'</span>':""));
   var nAns=0;for(var i=0;i<ansMap.length;i++)if(ansMap[i]!=null)nAns++;
@@ -745,7 +803,7 @@ function eRender(){
   st.innerHTML="<span>שאלה <b>"+(idx+1)+"</b> / <b>"+quiz.length+"</b></span><span>נענו: <b>"+nAns+"</b></span>";
   c.appendChild(st);
   c.appendChild(bar(nAns/quiz.length));
-  if(ctx!=="ready"&&ctx!=="mock")c.appendChild(metaRow(q));
+  if(ctx!=="ready"&&ctx!=="mock"&&ctx!=="final")c.appendChild(metaRow(q));
   c.appendChild(E("div",{"class":"qtext"},q.q));
 
   var box=E("div");
@@ -790,6 +848,7 @@ function examSubmit(auto){
   var sc=0,wr=[];
   quiz.forEach(function(q,i){ if(ansMap[i]===q.c)sc++; else wr.push({q:q,given:ansMap[i]}); });
   if(ctx==="ready")readySave(sc,quiz.length);
+  if(ctx==="final"){elapsed=FINAL_MIN*60-timeLeft;finalSave(sc,quiz.length);}
   if(ctx==="mock"){
     elapsed=MOCK_MIN*60-timeLeft;
     mockSave(mockForm,sc,quiz.length);
@@ -799,7 +858,7 @@ function examSubmit(auto){
     results(sc,quiz.length,wr.map(function(x){return x.q;}),function(){mockStart(f);},null,all,auto);
     return;
   }
-  results(sc,quiz.length,wr.map(function(x){return x.q;}),ctx==="ready"?readyStart:examStart,null,wr,auto);
+  results(sc,quiz.length,wr.map(function(x){return x.q;}),ctx==="ready"?readyStart:ctx==="final"?finalStart:examStart,null,wr,auto);
 }
 
 /* ---------- results ---------- */
@@ -811,19 +870,21 @@ function results(sc,total,wr,onAgain,onRetryWrong,detail,auto){
   if(auto)c.appendChild(E("div",{"class":"note"},"<b>הזמן נגמר</b> — המבחן הוגש אוטומטית."));
   if(ctx==="ready")c.appendChild(E("div",{"class":"note"},"<b>מבחן מוכנות</b> · "+minsTxt(elapsed)+
     " · השאלות האלה לא מופיעות בתרגול, ולכן הציון מעריך שליטה בחומר."));
+  if(ctx==="final")c.appendChild(E("div",{"class":"note"},"<b>סימולציית המבחן המסכם</b> · "+minsTxt(elapsed)+" מתוך "+FINAL_MIN+
+    ". למטה: פילוח לפי יחידה, והתשובה הנכונה וההסבר לכל שאלה ששגיתם בה."));
   if(ctx==="mock")c.appendChild(E("div",{"class":"note"},"<b>"+mockForm.name+"</b> · "+minsTxt(elapsed)+
     " מתוך "+MOCK_MIN+" · 5 נקודות לשאלה. "+
     "למטה: פילוח לפי יחידה, וכל השאלות עם התשובה הנכונה וההסבר."));
   c.appendChild(E("div",{"class":"big"},pct));
   var g = pct>=90?"מצוין — שליטה מלאה בחומר":
-          pct>=80?"טוב מאוד — סביב הממוצע שהמרצה מצפה לו":
+          pct>=80?"טוב מאוד — כדאי לחזור על השגויות":
           pct>=70?"טוב — כדאי לחזור על הנושאים החלשים":
           pct>=60?"עובר — מומלץ לחזור ולתרגל":
                   "מתחת לציון עובר — כדאי לחזור על החומר ולתרגל שוב";
   c.appendChild(E("div",{"class":"grade"},sc+" מתוך "+total+(total===20?" · במונחי המבחן: "+(sc*5)+" נקודות":"")+" · "+g));
 
   var nav=E("div",{"class":"nav"});
-  var again=E("button",{"class":"btn btn-pri"},ctx==="mock"||ctx==="ready"?"ניסיון נוסף":"סבב חדש");
+  var again=E("button",{"class":"btn btn-pri"},ctx==="mock"||ctx==="ready"||ctx==="final"?"ניסיון נוסף":"סבב חדש");
   again.onclick=onAgain;nav.appendChild(again);
   if(onRetryWrong&&wr.length){
     var rw=E("button",{"class":"btn"},"תרגול "+wr.length+" השגויות");
