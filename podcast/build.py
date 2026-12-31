@@ -239,7 +239,10 @@ def build(path, force=False):
             jobs.append((voice, text, dest))
         pieces.append(dest)
 
-    if not jobs and os.path.exists(out) and not force:
+    # שורות שמולאו במטמון מראש (מחוץ לסקריפט) לא נספרות ב-jobs, ולכן בודקים גם שהפרק חדש מהתסריט ומההקלטות
+    fresh = os.path.exists(out) and os.path.getmtime(out) >= max(
+        os.path.getmtime(p) for p in [path] + pieces if os.path.exists(p))
+    if not jobs and fresh and not force:
         print(f"  ✓ {os.path.basename(out)} — ללא שינוי")
         return out
 
